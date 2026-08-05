@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Drawing App - Computer Graphics</title>
+
+    <style>
+        /* รีเซ็ตค่าขอบเริ่มต้นของเบราว์เซอร์ให้เป็น 0  */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box; /* ไม่ให้ขนาดกล่องขยายบวมเมื่อมีการใส่ Padding */
+            font-family: sans-serif; /* ฟอนต์ */
+        }
+
+        /*  จัดหน้าต่างแอปให้อยู่ตรงกลางจอ */
+        body {
+            display: flex; /* เปิดใช้ระบบ Flexbox เพื่อจัดการตำแหน่ง Layout */
+            justify-content: center; /* จัดสิ่งของภายในให้อยู่กึ่งกลางในแนวนอน */
+            align-items: center; /* จัดสิ่งของภายในให้อยู่กึ่งกลางในแนวตั้ง */
+            min-height: 100vh; /* ขอบความสูงมีขนาดเท่าหน้าจอแสดงผลเสมอ */
+            background: #FFD1DC;
+        }
+
+        /* จัดการกล่องใหญ่สุด ที่ครอบแผงเครื่องมือและกระดานวาดรูป */
+        .container {
+            display: flex; /* สั่งให้กล่องลูก ซ้าย-ขวา วางเรียงต่อกันเป็นแนวนอน */
+            width: 100%;
+            max-width: 1300px; /* จำกัดความกว้าง */
+            gap: 20px; /* เว้นระยะห่างระหว่างฝั่งซ้ายและฝั่งขวา  */
+        }
+
+        /* กล่องสีขาวทั้งฝั่งซ้ายและฝั่งขวา */
+        section {
+            background: #ffffff; /* ให้พื้นหลังของกล่องเครื่องมือและกระดานวาดรูปเป็นสีขาว */
+            border-radius: 8px; /* ปรับขอบให้โค้งมน */
+            padding: 20px; /* เว้นพื้นที่ว่างข้างในกล่องไม่ให้เนื้อหาชิดขอบ */
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); /* ใส่เงาจางๆ  */
+        }
+
+        /* กำหนดความกว้างเฉพาะของกล่องเครื่องมือฝั่งซ้าย */
+        .tools-board {
+            width: 300px;
+        }
+
+        /* ยืดขนาดขยายจนเต็มพื้นที่ ฝั่งขวา */
+        .drawing-board {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* แต่งปุ่มกดเลือกรูปทรง  */
+        .options {
+            list-style: none; /* เอาจุดกลมๆ หน้าตัวเลือกออก */
+            margin-top: 8px; /* เว้นระยะห่างจากหัวข้อลงมา */
+        }
+
+        .option {
+            padding: 10px 15px; /*ระยะตัวหนังสือ กับ เส้นกรอบ */
+            margin-bottom: 8px; /*ระยะห่างระหว่างปุ่มนี้ */
+            border: 1px solid #ddd; /* เส้นกรอบ 1pxคือความหนาของกรอบ */
+            border-radius: 8px; /* การค้งมน */
+            cursor: pointer; /* เปลี่ยนเมาส์เป็นรูปมือเมื่อชี้ที่ปุ่ม */
+            transition: 0.2s; /* เพิ่มความนุ่มนวลเวลาปุ่มเปลี่ยนสี */
+        }
+
+        /* ที่กดเลือกตอนเราจะใช้งาน */
+        .option.active {  
+            background: #FFB6C1; /* ไฮไลท์ */
+            color: #fff;
+            border-color: #FFB6C1;
+        }
+      
+    /* ปุ่มสีภายนอกให้เป็นวงกลม*/
+    .color-item {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 2px solid #ddd;
+        cursor: pointer;
+        transition: transform 0.2s, border-color 0.2s;
+        position: relative;
+        overflow: hidden; /* ซ่อนขอบเหลี่ยมของกล่องสีด้านใน */
+    }
+
+    /* ซ่อนกล่องเลือกสีสากลไว้ข้างหลัง  */
+    .color-item input[type="color"] {
+        position: absolute;
+        top: -5px;
+        left: -5px;
+        width: 36px;
+        height: 36px;
+        border: none;
+        background: none;
+        cursor: pointer;
+    }
+
+    /*  ให้ดึงสีจากตัวเลือกมาโชว์ที่พื้นหลัง  */
+    .dynamic-picker {
+        background-color: transparent;
+    }
+
+    /* วงกลมสีรุ้งพิเศษ */
+    .custom-picker {
+        background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+    }
+    /* ซ่อนปุ่มเหลี่ยมเฉพาะตัวสีรุ้งเพื่อให้เห็นลายรุ้งชัดๆ */
+    .custom-picker input[type="color"] {
+        opacity: 0;
+    }
+
+    /* เอฟเฟกต์ตอนเมาส์ชี้ หรือเมื่อถูกเลือก */
+    .color-item:hover, .color-item.selected {
+        transform: scale(1.15);
+        border-color: #333;
+    }
+
+    /* แต่งปุ่ม Clear และ Save */
+        .btn-clear {
+            width: 100%;
+            padding: 10px 0;
+            background: #fff;
+            color: #6C757D;
+            border: 1px solid #FF779F;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-clear:hover {
+            background: #F7D7E4;
+            color: hsl(0, 0%, 0%);
+        }
+
+        .btn-save {
+            width: 100%;
+            padding: 10px 0;
+            background: #FFC0CB;
+            color: hwb(0 2% 96%);
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-save:hover {
+            background: #FFB6C1;
+        }
+        
+
+</style>
+</head>
+
+<body>
+    <div class="container">
+        <section class = "tools-board"><!เเถบเครื่องมือฝั่งซ้าย>
+            <div class ="row">
+                <label class="title"> SHAPES </label>
+
+                <ul class="options"> <!ปุ่มเลือกรูปทรงต่างๆ>
+                    <li class ="option active" id="tool-free"><span> ✎ Free Draw / Pencil </span></li>
+                    <li class ="option" id="tool-line"><span> │ Line </span></li>
+                    <li class ="option" id="tool-ellipse"><span> ○ Ellipse / Circle </span></li>
+                    <li class ="option" id="tool-triangle"><span> △ Triangle </span></li>
+                    <li class ="option" id="tool-rect"><span> □ Rectangle </span></li>
+                    <li class="option" id="tool-rect-fill"><span> ■ Filled Rectangle </span></li>
+                    <li class="option" id="tool-rect-gradient"><span> ▨ Gradient Rectangle</span></li>
+                </ul>
+
+                <label class="title" style="margin-top: 20px; display: block;"> OPTIONS </label>
+
+                <ul class="options" style="margin-top: 5px;">
+                    <!เลื่อนปรับขนาดหัวของพู่กัน>
+                    <li class="option-range" style="padding: 5px 0; margin-bottom: 5px; display: flex; flex-direction: column; gap: 5px;">
+                        <span>SIZE : <span id="size-value">10</span> px</span>
+                    <!เลื่อนปรับขนาดของพู่กัน1-30>
+                <input type="range" id="size-slider" min="1" max="30" value="2" style="width: 100%;cursor: pointer;">
+                    </li>
+
+        
+                    <!ปุ่มยางลบ + บรัช>
+                    <li class="option" id="tool-brush"><span> 🖌 Brush </span></li>
+                    <li class="option" id="tool-eraser"><span> ▰ Eraser </span></li>
+                </ul>
+
+               <!-- เลือกสี -->
+        <label class="title" style="margin-top: 20px; display: block;"> COLORS </label>
+
+            <ul class="color-options" style="display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 5px 0; margin-top: 8px;">
+            
+            <li class="color-item" style="background-color: #000000;" onclick="selectColor(0,0,0, this)"></li>
+
+            <li class="color-item" style="background-color: #84817a;" onclick="selectColor(132,129,122, this)"></li> 
+            
+            <li class="color-item" style="background-color: #ffffff; border: 2px solid #ccc;" onclick="selectColor(255,255,255, this)"></li>
+            
+            <li class="color-item" style="background-color: #ff4d4d;" onclick="selectColor(255,77,77, this)"></li>
+            
+            <li class="color-item" style="background-color: #ffaf40;" onclick="selectColor(255,175,64, this)"></li>
+            
+            <li class="color-item" style="background-color: #fffa65;" onclick="selectColor(255,250,101, this)"></li>
+
+            <li class="color-item" style="background-color: #00b894;" onclick="selectColor(0, 184, 148, this)"></li>
+
+            <li class="color-item" style="background-color: #32ff7e;" onclick="selectColor(50,255,126, this)"></li>
+            
+            <li class="color-item" style="background-color: #7efff5;" onclick="selectColor(126,255,245, this)"></li>
+
+             <li class="color-item" style="background-color:#18dcff;" onclick="selectColor(24, 220, 255, this)"></li> 
+
+            <li class="color-item" style="background-color: #0984e3;" onclick="selectColor(9,132,227, this)"></li>   
+           
+            <li class="color-item" style="background-color: #c56cf0;" onclick="selectColor(197,108,240, this)"></li> 
+
+            <li class="color-item" style="background-color: #FF69B4;" onclick="selectColor( 255,105,180, this)"></li> 
+           
+
+            <!-- ตัวเลือกสีอิสระแบบวงกลมสีรุ้ง -->
+            <li class="color-item custom-picker">
+                 <input type="color" id="customColorPicker" onchange="pickCustomColor(this)">
+            </li>
+            </ul>
+
+            <div class="buttons" style="margin-top: 20px; display: flex; flex-direction: column; gap: 10px;">
+                <button class="btn-clear" id="clear-canvas">Clear Canvas</button>
+                <button class="btn-save" id="save-img">Save As Image</button>
+            </div>
+
+        </section>
+        <section class="drawing-board"><!//ฝั่งพื้นที่ด้านขวา>
+
+            <canvas id = "canvas" width="900" height="700"></canvas>
+        </section>
+    </div>
+
+            <script>
+             // ดึง Element ต่างๆ มาเก็บไว้ในตัวแปร 
+            const canvas = document.getElementById("canvas");
+            const ctx = canvas.getContext("2d");
+            const sizeSlider = document.getElementById("size-slider");
+            const sizeValue = document.getElementById("size-value");
+
+            // ตัวแปรสำหรับเก็บสถานะการวาด
+            let isDrawing = false;
+            let brushWidth = 5;
+
+            //  ขนาดพู่กันขยับตามการเลื่อน 
+            sizeSlider.addEventListener("input", () => {
+                brushWidth = sizeSlider.value;
+                sizeValue.innerText = brushWidth; // อัปเดตตัวเลขบนหน้าจอ
+                });
+
+
+
+            // ตัวแปรเก็บค่าสี และ เครื่องมือปัจจุบัน
+            let selectedColor = "rgb(0, 0, 0)";
+            let selectedTool = "tool-free";
+
+            // ฟังก์ชันสำหรับเลือกสี ดึงค่าจาก onclick="selectColor"
+            function selectColor(r, g, b, element) {
+                selectedColor = "rgb(" + r + ", " + g + ", " + b + ")";
+                // เปลี่ยนไฮไลท์วงกลมสีที่เลือก
+                document.querySelectorAll('.color-item').forEach(el => el.classList.remove('selected'));
+                if (element) element.classList.add('selected');
+            }
+
+            // ฟังก์ชันเลือกสีแบบ custom จากปุ่มสีรุ้ง
+            function pickCustomColor(picker) {
+                const hex = picker.value;
+                const r = parseInt(hex.substr(1,2), 16);
+                const g = parseInt(hex.substr(3,2), 16);
+                const b = parseInt(hex.substr(5,2), 16);
+                selectedColor = "rgb(" + r + ", " + g + ", " + b + ")";
+                document.querySelectorAll('.color-item').forEach(el => el.classList.remove('selected'));
+                picker.parentElement.classList.add('selected');
+            }
+
+            // ฟังก์ชันเปลี่ยนสีปุ่มเครื่องมือ/รูปทรง เมื่อกดคลิก
+            const toolButtons = document.querySelectorAll(".options .option");
+            toolButtons.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    // เอาสีไฮไลท์ปุ่มเดิมออก แล้วใส่ไฮไลท์ปุ่มใหม่
+                    document.querySelector(".options .option.active")?.classList.remove("active");
+                    btn.classList.add("active");
+                    selectedTool = btn.id; // เก็บ id เครื่องมือ เช่น tool-free, tool-line, tool-rect
+                });
+            });
+
+            function drawPixel(x,y,color){
+                ctx.fillStyle = color;
+                ctx.fillRect(Math.floor(x) , Math.floor(y), brushWidth,brushWidth);
+            }
+            //วาดเส้นตรงด้วยสมการ y = mx + c
+            function drawLine(x1,y1,x2,y2,color){
+                const dx = Math.abs(x2 - x1);
+                const dy = Math.abs(y2 - y1);
+
+                if(dx > dy){
+                    const m = (x2 - x1 === 0 ) ? 0 : (y2 - y1) / (x2 - x1);
+                    const c = y1 - m * x1;
+                    const startX = Math.min(x1, x2);
+            const endX = Math.max(x1, x2);
+
+            for (let x = startX; x <= endX; x++) {
+                const y = Math.round(m * x + c);
+                drawPixel(x, y, color);
+            }
+        } else { 
+            // แนวตั้งยาวกว่าแนวนอน
+            const m = (y2 - y1 === 0) ? 0 : (x2 - x1) / (y2 - y1);
+            const c = x1 - m * y1;
+            const startY = Math.min(y1, y2);
+            const endY = Math.max(y1, y2);
+
+            for (let y = startY; y <= endY; y++) {
+                const x = Math.round(m * y + c);
+                drawPixel(x, y, color);
+            }
+        }
+    }
+    // ฟังก์ชันวาดสี่เหลี่ยมกรอบ (drawRect)
+    function drawRect(x1, y1, width, height, color) {
+        const x2 = x1 + width;
+        const y2 = y1 + height;
+        drawLine(x1, y1, x2, y1, color); // เส้นบน
+        drawLine(x2, y1, x2, y2, color); // เส้นขวา
+        drawLine(x2, y2, x1, y2, color); // เส้นล่าง
+        drawLine(x1, y2, x1, y1, color); // เส้นซ้าย
+    }
+
+    // ฟังก์ชันวาดสี่เหลี่ยมทึบ 
+    function drawRectFilled(x1, y1, width, height, color) {
+        const startX = Math.min(x1, x1 + width);
+        const endX = Math.max(x1, x1 + width);
+        const startY = Math.min(y1, y1 + height);
+        const endY = Math.max(y1, y1 + height);
+
+    // วน Loop ทีละ 1 พิกเซล เพื่อให้ครอบคลุมทุกจุดโดยไม่เกิดช่องว่าง
+    for (let y = startY; y <= endY; y++) {
+        for (let x = startX; x <= endX; x++) {
+            drawPixel(x, y, color);
+        }
+    }
+}
+    //สี่เหลี่ยมไล่เฉด
+    function drawRectGradient(x1, y1, width, height, colorStart, colorEnd) {
+        const startY = Math.min(y1, y1 + height);
+        const endY = Math.max(y1, y1 + height);
+        const startX = Math.min(x1, x1 + width);
+        const endX = Math.max(x1, x1 + width);
+        const totalHeight = endY - startY || 1;
+
+        for (let y = startY; y <= endY; y += brushWidth) {
+            let t = (y - startY) / ((endY - startY) || 1); // ค่า t สัดส่วน 0 - 1
+            let r = Math.round(colorStart.r * (1 - t) + colorEnd.r * t);
+            let g = Math.round(colorStart.g * (1 - t) + colorEnd.g * t);
+            let b = Math.round(colorStart.b * (1 - t) + colorEnd.b * t);
+            let currentColor = "rgb(" + r + "," + g + "," + b + ")";
+
+            for (let x = startX; x <= endX; x += brushWidth) {
+                drawPixel(x, y, currentColor);
+            }
+        }
+    }
+        //สามเหลี่ยม
+    function drawTriangle(x1, y1, x2, y2, color) {
+         const topX = (x1 + x2) / 2;
+        const topY = y1;
+        drawLine(topX, topY, x1, y2, color);
+        drawLine(x1, y2, x2, y2, color);
+        drawLine(x2, y2, topX, topY, color);
+    }
+
+        // ฟังก์ชันวาดวงรี/วงกลม 
+    function drawEllipse(x1, y1, x2, y2, color) {
+        const rx = Math.abs(x2 - x1) / 2;
+        const ry = Math.abs(y2 - y1) / 2;
+        const cx = Math.min(x1, x2) + rx;
+        const cy = Math.min(y1, y2) + ry;
+
+      const step = 0.01;
+            for (let angle = 0; angle < 2 * Math.PI; angle += step) {
+                const x = cx + rx * Math.cos(angle);
+                const y = cy + ry * Math.sin(angle);
+                drawPixel(x, y, color);
+            }
+        }
+
+
+    //// ฟังก์ชันแปลงค่าสี
+    function parseRGB(rgbStr) {
+        const match = rgbStr.match(/\d+/g);
+        return match ? { r: parseInt(match[0]), g: parseInt(match[1]), b: parseInt(match[2]) } : { r: 0, g: 0, b: 0 };
+    }
+
+    //ลากเมาส์เเละตรวจจับพิกัด
+        let prevX = 0 ;
+        let prevY = 0 ;
+        let snapshot = null ; //ใช้เก็บรูปหน้าจอก่อนลาก เพื่อเเสดงรูปทรงตอนลากเมาส์
+
+        function getMousePos(e){
+            const rect = canvas.getBoundingClientRect();
+            return{
+                x : e.clientX - rect.left , y : e.clientY - rect.top
+            };
+        }
+
+        //คลิกเมาส์ลงบนcanvas
+        canvas.addEventListener("mousedown", (e) => {
+            isDrawing = true ;
+            const pos = getMousePos(e);
+            prevX = pos.x;
+            prevY = pos.y;
+
+        //บันทึกภาพหน้าจอขณะนั้นไว้ ทำReal time ตอนลากรูปทรง
+        snapshot = ctx.getImageData(0,0,canvas.width, canvas.height);
+
+        //เมื่อเลือกดินสอ พู่กันหรือยางลบให้เริ่มจุดพิกเซลเเรกทันที
+        if(selectedTool === "tool-free" || selectedTool === "tool-brush"){
+            drawPixel(prevX, prevY, selectedColor);
+        }else if (selectedTool === "tool-eraser"){
+            drawPixel(prevX,prevY, "#ffffff");
+        }
+        });
+
+
+        //เมื่อลากเมาส์ขยับๆ
+        canvas.addEventListener("mousemove", (e) => {
+        if(!isDrawing) return;
+        const pos = getMousePos(e);
+
+        if(selectedTool === "tool-free" || selectedTool === "tool-brush"){
+             //ลากเส้นอิสระวาดเส้นจุดเก่าไปจุดใหม่
+            drawLine(prevX, prevY, pos.x, pos.y, selectedColor);
+            prevX = pos.x;
+            prevY = pos.y; 
+        }else if (selectedTool === "tool-eraser"){
+            //ยางลบใช้สีขาวทับๆๆๆ
+            drawLine(prevX, prevY, pos.x, pos.y, "#ffffff");
+            prevX = pos.x;
+            prevY = pos.y;
+        }else {
+            //คืนึ้่ภาพเดิมๆ เเล้วค่อยวาดรูปตน รูปทรงใหม่ตามตนเมาส์ล่าสุด
+            ctx.putImageData(snapshot,0,0);
+
+            const width = pos.x - prevX;
+            const height = pos.y - prevY;
+
+                
+
+            if(selectedTool === "tool-line"){
+                drawLine(prevX, prevY,pos.x, pos.y ,selectedColor);
+            }
+            else if(selectedTool === "tool-ellipse"){
+                drawEllipse(prevX, prevY, pos.x, pos.y, selectedColor);
+            } 
+            else if(selectedTool === "tool-triangle"){
+                drawTriangle(prevX, prevY, pos.x, pos.y, selectedColor);
+            }
+            else if(selectedTool === "tool-rect"){
+                    drawRect(prevX, prevY,width, height ,selectedColor);
+            }else if(selectedTool === "tool-rect-fill"){
+                 drawRectFilled(prevX, prevY,width, height ,selectedColor);
+            }else if(selectedTool === "tool-rect-gradient"){
+                const colorStart = parseRGB(selectedColor);
+                const colorEnd = { r : 255 , g : 255 ,b : 255};
+                drawRectGradient(prevX,prevY,width,height,colorStart,colorEnd);
+                }
+            }
+        });            
+
+        //เมื่อปล่อยเมาส์หรือเมาส์ออกจาก canvas
+        const stopDrawing = () => {
+            isDrawing = false ;
+        };
+        canvas.addEventListener("mouseup", stopDrawing);
+        canvas.addEventListener("mouseleave", stopDrawing);
+        
+        //ปุ่มด้าน ลบ กับ เซฟ
+         document.getElementById("clear-canvas").addEventListener("click" , () => {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+         });
+
+         document.getElementById("save-img").addEventListener("click", () => {
+            const link = document.createElement("a");
+            link.download = "my-drawinf.png";
+            link.href = canvas.toDataURL();
+            link.click();
+         });
+
+            </script>
+</body>
+</html>
+
+
+
+        
+            
